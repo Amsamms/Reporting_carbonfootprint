@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GHG Inventory Reporting - ISO & Protocol Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warm-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --cool-gradient: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body[dir="rtl"] {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            animation: float 20s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        /* Glass morphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Card hover effects */
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Button styles */
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-gradient:active {
+            transform: translateY(0);
+        }
+
+        /* Language switcher */
+        .lang-switch {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        body[dir="rtl"] .lang-switch {
+            right: auto;
+            left: 20px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 0 20px;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Content sections */
+        .content-section {
+            display: none;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Download section */
+        .download-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .download-card:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Checkbox styling */
+        .custom-checkbox {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .custom-checkbox:checked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+
+        .custom-checkbox:checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-size: 16px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Chart container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px auto;
+        }
+
+        /* Table styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .data-table th {
+            background: rgba(102, 126, 234, 0.3);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        body[dir="rtl"] .data-table th,
+        body[dir="rtl"] .data-table td {
+            text-align: right;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .nav-tab {
+                text-align: center;
+            }
+
+            .lang-switch {
+                top: 10px;
+                right: 10px;
+            }
+
+            body[dir="rtl"] .lang-switch {
+                right: auto;
+                left: 10px;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .data-table {
+                font-size: 14px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 10px 8px;
+            }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scroll indicator */
+        .scroll-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-10px); }
+            60% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        /* Step timeline */
+        .step-timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        body[dir="rtl"] .step-timeline {
+            padding-left: 0;
+            padding-right: 40px;
+        }
+
+        .step-item {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .step-number {
+            position: absolute;
+            left: -40px;
+            top: 0;
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        body[dir="rtl"] .step-number {
+            left: auto;
+            right: -40px;
+        }
+
+        .step-item::before {
+            content: '';
+            position: absolute;
+            left: -23px;
+            top: 35px;
+            width: 2px;
+            height: calc(100% + 30px);
+            background: linear-gradient(180deg, #667eea 0%, rgba(102, 126, 234, 0.3) 100%);
+        }
+
+        body[dir="rtl"] .step-item::before {
+            left: auto;
+            right: -23px;
+        }
+
+        .step-item:last-child::before {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+
+    <!-- Floating Particles -->
+    <div id="particles"></div>
+
+    <!-- Language Switcher -->
+    <div class="lang-switch">
+        <div style="display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.2); padding: 10px 15px; border-radius: 50px; backdrop-filter: blur(10px);">
+            <span style="color: white; font-weight: 600; font-size: 14px;" id="lang-label-en">EN</span>
+            <label class="switch">
+                <input type="checkbox" id="langToggle">
+                <span class="slider"></span>
+            </label>
+            <span style="color: white; font-weight: 600; font-size: 14px;" id="lang-label-ar">AR</span>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div style="max-width: 1400px; margin: 0 auto; padding: 20px; position: relative; z-index: 1;">
+
+        <!-- Header -->
+        <header style="text-align: center; padding: 60px 20px 40px;">
+            <h1 class="gradient-text" style="font-size: clamp(2rem, 5vw, 4rem); font-weight: 900; margin-bottom: 20px;" data-en="GHG Inventory Reporting Guide" data-ar="دليل الإبلاغ عن جرد غازات الدفيئة">GHG Inventory Reporting Guide</h1>
+            <p style="color: white; font-size: clamp(1rem, 2vw, 1.5rem); font-weight: 300; text-shadow: 0 2px 10px rgba(0,0,0,0.3);" data-en="Comprehensive Guide to ISO 14064-1 & GHG Protocol Standards" data-ar="دليل شامل لمعايير ISO 14064-1 وبروتوكول غازات الدفيئة">Comprehensive Guide to ISO 14064-1 & GHG Protocol Standards</p>
+        </header>
+
+        <!-- Download Buttons Section -->
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 40px;">
+            <button class="btn-gradient" onclick="downloadMainReport()" data-en="📥 Download Main Report (PDF)" data-ar="📥 تحميل التقرير الرئيسي (PDF)">📥 Download Main Report (PDF)</button>
+            <button class="btn-gradient" onclick="toggleSampleReports()" data-en="📚 Sample Reports" data-ar="📚 تقارير نموذجية">📚 Sample Reports</button>
+        </div>
+
+        <!-- Sample Reports Section -->
+        <div id="sampleReportsSection" style="display: none; margin-bottom: 40px;">
+            <div class="download-card" style="max-width: 800px; margin: 0 auto;">
+                <h3 style="color: white; font-size: 24px; margin-bottom: 20px; text-align: center;" data-en="Select Sample Reports to Download" data-ar="اختر التقارير النموذجية للتحميل">Select Sample Reports to Download</h3>
+                <div style="display: grid; gap: 15px; margin-bottom: 20px;">
+                    <label style="display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; cursor: pointer; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+                        <input type="checkbox" class="custom-checkbox" value="GizaSystems-CarbonFootprintReport.pdf">
+                        <span style="color: white; font-weight: 500;" data-en="Giza Systems - Carbon Footprint Report" data-ar="جيزة سيستمز - تقرير البصمة الكربونية">Giza Systems - Carbon Footprint Report</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; cursor: pointer; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+                        <input type="checkbox" class="custom-checkbox" value="Orient-Cement-_Carbon-Footprint-Report-2015-16rev02.pdf">
+                        <span style="color: white; font-weight: 500;" data-en="Orient Cement - Carbon Footprint Report 2015-16" data-ar="أورينت سيمنت - تقرير البصمة الكربونية 2015-16">Orient Cement - Carbon Footprint Report 2015-16</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; cursor: pointer; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+                        <input type="checkbox" class="custom-checkbox" value="UK CBAM Booklet - FCDO Online 23.02.pdf">
+                        <span style="color: white; font-weight: 500;" data-en="UK CBAM Booklet - FCDO" data-ar="كتيب CBAM البريطاني - FCDO">UK CBAM Booklet - FCDO</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; cursor: pointer; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+                        <input type="checkbox" class="custom-checkbox" value="Williston_GHG_Inventory_Final_Report.pdf">
+                        <span style="color: white; font-weight: 500;" data-en="Williston GHG Inventory Final Report" data-ar="تقرير جرد غازات الدفيئة النهائي لويلستون">Williston GHG Inventory Final Report</span>
+                    </label>
+                </div>
+                <div style="text-align: center;">
+                    <button class="btn-gradient" onclick="downloadSelectedReports()" data-en="Download Selected Reports" data-ar="تحميل التقارير المحددة">Download Selected Reports</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="showSection('intro')" data-en="Introduction" data-ar="المقدمة">Introduction</div>
+            <div class="nav-tab" onclick="showSection('standards')" data-en="Key Standards" data-ar="المعايير الرئيسية">Key Standards</div>
+            <div class="nav-tab" onclick="showSection('process')" data-en="Inventory Process" data-ar="عملية الجرد">Inventory Process</div>
+            <div class="nav-tab" onclick="showSection('reporting')" data-en="Reporting" data-ar="التقارير">Reporting</div>
+            <div class="nav-tab" onclick="showSection('data')" data-en="Reference Data" data-ar="البيانات المرجعية">Reference Data</div>
+        </div>
+
+        <!-- Content Sections -->
+
+        <!-- Introduction Section -->
+        <section id="intro" class="content-section active">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 40px;">
+
+                <!-- Card 1: Climate Change -->
+                <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                    <div style="font-size: 48px; margin-bottom: 20px;">🌍</div>
+                    <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 20px;" data-en="What is Climate Change?" data-ar="ما هو تغير المناخ؟">What is Climate Change?</h2>
+                    <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Climate change refers to long-term shifts in temperatures and weather patterns. Since the 1800s, human activities have been the main driver, primarily due to burning fossil fuels like coal, oil, and gas." data-ar="يشير تغير المناخ إلى التحولات طويلة الأجل في درجات الحرارة وأنماط الطقس. منذ القرن التاسع عشر، كانت الأنشطة البشرية هي المحرك الرئيسي، ويرجع ذلك أساسًا إلى حرق الوقود الأحفوري مثل الفحم والنفط والغاز.">Climate change refers to long-term shifts in temperatures and weather patterns. Since the 1800s, human activities have been the main driver, primarily due to burning fossil fuels like coal, oil, and gas.</p>
+                    <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="These activities generate greenhouse gas (GHG) emissions that trap the sun's heat, raising global temperatures. Main GHGs include carbon dioxide (CO₂), methane (CH₄), and nitrous oxide (N₂O)." data-ar="تولد هذه الأنشطة انبعاثات غازات الدفيئة التي تحبس حرارة الشمس، مما يرفع درجات الحرارة العالمية. تشمل غازات الدفيئة الرئيسية ثاني أكسيد الكربون (CO₂) والميثان (CH₄) وأكسيد النيتروز (N₂O).">These activities generate greenhouse gas (GHG) emissions that trap the sun's heat, raising global temperatures. Main GHGs include carbon dioxide (CO₂), methane (CH₄), and nitrous oxide (N₂O).</p>
+                </div>
+
+                <!-- Card 2: Why Monitor -->
+                <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                    <div style="font-size: 48px; margin-bottom: 20px;">📊</div>
+                    <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 20px;" data-en="Why Monitor Your Carbon Footprint?" data-ar="لماذا تراقب بصمتك الكربونية؟">Why Monitor Your Carbon Footprint?</h2>
+                    <ul style="color: rgba(255,255,255,0.9); line-height: 2; list-style: none; padding: 0;">
+                        <li style="margin-bottom: 12px; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #4facfe;" data-en="✓" data-ar="✓">✓</span>
+                            <strong data-en="Risk Management:" data-ar="إدارة المخاطر:">Risk Management:</strong> <span data-en="Identify exposure to carbon taxes and regulations" data-ar="تحديد التعرض لضرائب الكربون واللوائح">Identify exposure to carbon taxes and regulations</span>
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 25px; position: relative;" data-dir="ltr">
+                            <span style="position: absolute; left: 0; color: #4facfe;">✓</span>
+                            <strong data-en="Cost Savings:" data-ar="توفير التكاليف:">Cost Savings:</strong> <span data-en="Find energy inefficiencies and reduce costs" data-ar="العثور على أوجه القصور في الطاقة وتقليل التكاليف">Find energy inefficiencies and reduce costs</span>
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #4facfe;">✓</span>
+                            <strong data-en="Stakeholder Demand:" data-ar="طلب أصحاب المصلحة:">Stakeholder Demand:</strong> <span data-en="Meet investor and customer expectations" data-ar="تلبية توقعات المستثمرين والعملاء">Meet investor and customer expectations</span>
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #4facfe;">✓</span>
+                            <strong data-en="Competitive Advantage:" data-ar="الميزة التنافسية:">Competitive Advantage:</strong> <span data-en="Enhance brand reputation" data-ar="تعزيز سمعة العلامة التجارية">Enhance brand reputation</span>
+                        </li>
+                        <li style="padding-left: 25px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #4facfe;">✓</span>
+                            <strong data-en="Corporate Responsibility:" data-ar="المسؤولية المؤسسية:">Corporate Responsibility:</strong> <span data-en="Be a sustainable business" data-ar="كن عملاً مستدامًا">Be a sustainable business</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Card 3: The Business Case -->
+                <div class="glass card-hover" style="padding: 40px; border-radius: 25px; grid-column: span 1;">
+                    <div style="font-size: 48px; margin-bottom: 20px;">💼</div>
+                    <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 20px;" data-en="The Strategic Imperative" data-ar="الضرورة الاستراتيجية">The Strategic Imperative</h2>
+                    <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="GHG quantification has evolved from voluntary CSR to a fundamental pillar of enterprise risk management, regulatory compliance, and strategic capital allocation." data-ar="تطور قياس غازات الدفيئة من المسؤولية الاجتماعية الطوعية إلى ركيزة أساسية لإدارة مخاطر المؤسسات والامتثال التنظيمي وتخصيص رأس المال الاستراتيجي.">GHG quantification has evolved from voluntary CSR to a fundamental pillar of enterprise risk management, regulatory compliance, and strategic capital allocation.</p>
+                    <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="Organizations must report emissions with the same rigor and auditable precision applied to financial statements, using standardized frameworks like the GHG Protocol and ISO 14064-1." data-ar="يجب على المنظمات الإبلاغ عن الانبعاثات بنفس الدقة والدقة القابلة للتدقيق المطبقة على البيانات المالية، باستخدام أطر موحدة مثل بروتوكول غازات الدفيئة و ISO 14064-1.">Organizations must report emissions with the same rigor and auditable precision applied to financial statements, using standardized frameworks like the GHG Protocol and ISO 14064-1.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Standards Section -->
+        <section id="standards" class="content-section">
+            <div style="margin-top: 40px;">
+
+                <!-- Framework Comparison -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; margin-bottom: 40px;">
+
+                    <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                        <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 20px;" data-en="🌐 The GHG Protocol" data-ar="🌐 بروتوكول غازات الدفيئة">🌐 The GHG Protocol</h2>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Developed by the World Resources Institute (WRI) and World Business Council for Sustainable Development (WBCSD). The most widely used international accounting tool for corporate GHG emissions." data-ar="تم تطويره من قبل معهد الموارد العالمية (WRI) والمجلس العالمي للأعمال من أجل التنمية المستدامة (WBCSD). أداة المحاسبة الدولية الأكثر استخدامًا لانبعاثات غازات الدفيئة للشركات.">Developed by the World Resources Institute (WRI) and World Business Council for Sustainable Development (WBCSD). The most widely used international accounting tool for corporate GHG emissions.</p>
+                        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 15px; margin-top: 20px;">
+                            <h4 style="color: white; font-weight: 600; margin-bottom: 10px;" data-en="Key Features:" data-ar="الميزات الرئيسية:">Key Features:</h4>
+                            <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                                <li data-en="Accounting principles: Relevance, Completeness, Consistency, Transparency, Accuracy" data-ar="مبادئ المحاسبة: الصلة، الاكتمال، الاتساق، الشفافية، الدقة">Accounting principles: Relevance, Completeness, Consistency, Transparency, Accuracy</li>
+                                <li data-en="Scopes framework (1, 2, and 3)" data-ar="إطار النطاقات (1، 2، و 3)">Scopes framework (1, 2, and 3)</li>
+                                <li data-en="Guidance on organizational and operational boundaries" data-ar="إرشادات حول الحدود التنظيمية والتشغيلية">Guidance on organizational and operational boundaries</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                        <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 20px;" data-en="📋 ISO 14064-1:2018" data-ar="📋 ISO 14064-1:2018">📋 ISO 14064-1:2018</h2>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Part of the ISO 14000 environmental management standards family. Specifies principles and requirements for quantification and reporting of GHG emissions and removals at the organization level." data-ar="جزء من عائلة معايير الإدارة البيئية ISO 14000. يحدد المبادئ والمتطلبات لقياس وإبلاغ انبعاثات وإزالات غازات الدفيئة على مستوى المنظمة.">Part of the ISO 14000 environmental management standards family. Specifies principles and requirements for quantification and reporting of GHG emissions and removals at the organization level.</p>
+                        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 15px; margin-top: 20px;">
+                            <h4 style="color: white; font-weight: 600; margin-bottom: 10px;" data-en="Key Features:" data-ar="الميزات الرئيسية:">Key Features:</h4>
+                            <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                                <li data-en="Aligned with GHG Protocol, ensuring compatibility" data-ar="متوافق مع بروتوكول غازات الدفيئة، مما يضمن التوافق">Aligned with GHG Protocol, ensuring compatibility</li>
+                                <li data-en="Framework for designing and managing GHG inventories" data-ar="إطار لتصميم وإدارة جرد غازات الدفيئة">Framework for designing and managing GHG inventories</li>
+                                <li data-en="Basis for third-party verification and credibility" data-ar="أساس للتحقق من طرف ثالث والمصداقية">Basis for third-party verification and credibility</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Scopes Chart -->
+                <div class="glass" style="padding: 40px; border-radius: 25px; margin-bottom: 40px;">
+                    <h2 style="color: white; font-size: 32px; font-weight: 700; text-align: center; margin-bottom: 30px;" data-en="Understanding Emission Scopes" data-ar="فهم نطاقات الانبعاثات">Understanding Emission Scopes</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; align-items: start;">
+                        <div style="max-width: 400px; margin: 0 auto; width: 100%;">
+                            <div class="chart-container">
+                                <canvas id="scopeChart"></canvas>
+                            </div>
+                        </div>
+                        <div id="scope-details" style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 15px; min-height: 300px;">
+                            <h3 style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 15px;" data-en="Scope 1: Direct Emissions" data-ar="النطاق 1: الانبعاثات المباشرة">Scope 1: Direct Emissions</h3>
+                            <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Emissions from sources owned or controlled by your organization." data-ar="الانبعاثات من المصادر المملوكة أو المسيطر عليها من قبل منظمتك.">Emissions from sources owned or controlled by your organization.</p>
+                            <strong style="color: white;" data-en="Examples:" data-ar="أمثلة:">Examples:</strong>
+                            <ul style="color: rgba(255,255,255,0.9); line-height: 2; margin-top: 10px;">
+                                <li data-en="Company-owned vehicles and equipment" data-ar="المركبات والمعدات المملوكة للشركة">Company-owned vehicles and equipment</li>
+                                <li data-en="On-site fuel combustion" data-ar="احتراق الوقود في الموقع">On-site fuel combustion</li>
+                                <li data-en="Fugitive emissions from refrigeration" data-ar="الانبعاثات الهاربة من التبريد">Fugitive emissions from refrigeration</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Process Section -->
+        <section id="process" class="content-section">
+            <div style="margin-top: 40px;">
+
+                <div class="glass" style="padding: 40px; border-radius: 25px;">
+                    <h2 style="color: white; font-size: 32px; font-weight: 700; text-align: center; margin-bottom: 40px;" data-en="7-Step GHG Inventory Process" data-ar="عملية جرد غازات الدفيئة المكونة من 7 خطوات">7-Step GHG Inventory Process</h2>
+
+                    <div class="step-timeline">
+
+                        <!-- Step 1 -->
+                        <div class="step-item">
+                            <div class="step-number">1</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Set Organizational Boundaries" data-ar="تحديد الحدود التنظيمية">Set Organizational Boundaries</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 10px;" data-en="Define what your company owns for accounting purposes. Choose from:" data-ar="حدد ما تملكه شركتك لأغراض المحاسبة. اختر من:">Define what your company owns for accounting purposes. Choose from:</p>
+                                <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                                    <li><strong data-en="Equity Share:" data-ar="حصة الأسهم:">Equity Share:</strong> <span data-en="Account based on ownership percentage" data-ar="حساب بناءً على نسبة الملكية">Account based on ownership percentage</span></li>
+                                    <li><strong data-en="Control Approach:" data-ar="نهج التحكم:">Control Approach:</strong> <span data-en="Financial or Operational control" data-ar="التحكم المالي أو التشغيلي">Financial or Operational control</span></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="step-item">
+                            <div class="step-number">2</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Set Operational Boundaries" data-ar="تحديد الحدود التشغيلية">Set Operational Boundaries</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="Identify all emission sources and categorize into Scope 1 (Direct), Scope 2 (Indirect Energy), and Scope 3 (Value Chain). Scopes 1 & 2 are mandatory; Scope 3 is recommended." data-ar="حدد جميع مصادر الانبعاثات وصنفها إلى النطاق 1 (مباشر)، والنطاق 2 (الطاقة غير المباشرة)، والنطاق 3 (سلسلة القيمة). النطاقات 1 و 2 إلزامية؛ النطاق 3 موصى به.">Identify all emission sources and categorize into Scope 1 (Direct), Scope 2 (Indirect Energy), and Scope 3 (Value Chain). Scopes 1 & 2 are mandatory; Scope 3 is recommended.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="step-item">
+                            <div class="step-number">3</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Choose a Base Year" data-ar="اختر سنة الأساس">Choose a Base Year</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="Select a historical 12-month period as your benchmark for tracking progress. Define a base year recalculation policy for significant structural changes (mergers, acquisitions, divestitures)." data-ar="اختر فترة تاريخية مدتها 12 شهرًا كمعيار لتتبع التقدم. حدد سياسة إعادة حساب سنة الأساس للتغييرات الهيكلية الكبيرة (الاندماجات والاستحواذات والتصفيات).">Select a historical 12-month period as your benchmark for tracking progress. Define a base year recalculation policy for significant structural changes (mergers, acquisitions, divestitures).</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div class="step-item">
+                            <div class="step-number">4</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Collect Activity Data" data-ar="جمع بيانات النشاط">Collect Activity Data</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 10px;" data-en="Gather quantitative data for the reporting period. Examples include:" data-ar="اجمع البيانات الكمية لفترة الإبلاغ. تشمل الأمثلة:">Gather quantitative data for the reporting period. Examples include:</p>
+                                <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                                    <li data-en="Liters of fuel consumed" data-ar="لترات الوقود المستهلكة">Liters of fuel consumed</li>
+                                    <li data-en="Kilowatt-hours of electricity purchased" data-ar="كيلووات ساعة من الكهرباء المشتراة">Kilowatt-hours of electricity purchased</li>
+                                    <li data-en="Kilometers of business travel" data-ar="كيلومترات السفر التجاري">Kilometers of business travel</li>
+                                    <li data-en="Tonnes of waste generated" data-ar="أطنان النفايات الناتجة">Tonnes of waste generated</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Step 5 -->
+                        <div class="step-item">
+                            <div class="step-number">5</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Select Emission Factors" data-ar="اختر عوامل الانبعاثات">Select Emission Factors</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="An emission factor (EF) converts activity data into GHG emissions (tCO₂e). Use credible sources like IPCC, EPA, or national government agencies." data-ar="عامل الانبعاثات (EF) يحول بيانات النشاط إلى انبعاثات غازات الدفيئة (tCO₂e). استخدم مصادر موثوقة مثل IPCC أو EPA أو الوكالات الحكومية الوطنية.">An emission factor (EF) converts activity data into GHG emissions (tCO₂e). Use credible sources like IPCC, EPA, or national government agencies.</p>
+                                <div style="background: rgba(102,126,234,0.2); padding: 15px; border-radius: 10px; font-family: monospace; color: white;">
+                                    <span data-en="Formula: Activity Data × Emission Factor = Emissions (tCO₂e)" data-ar="الصيغة: بيانات النشاط × عامل الانبعاثات = الانبعاثات (tCO₂e)">Formula: Activity Data × Emission Factor = Emissions (tCO₂e)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 6 -->
+                        <div class="step-item">
+                            <div class="step-number">6</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Calculate & Consolidate Emissions" data-ar="حساب ودمج الانبعاثات">Calculate & Consolidate Emissions</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="Apply the formula to every emission source. Convert all GHGs to CO₂-equivalent using Global Warming Potential (GWP) values. Sum all calculations by Scope and business unit." data-ar="طبق الصيغة على كل مصدر انبعاثات. قم بتحويل جميع غازات الدفيئة إلى ما يعادل ثاني أكسيد الكربون باستخدام قيم إمكانية الاحترار العالمي (GWP). اجمع جميع الحسابات حسب النطاق ووحدة الأعمال.">Apply the formula to every emission source. Convert all GHGs to CO₂-equivalent using Global Warming Potential (GWP) values. Sum all calculations by Scope and business unit.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 7 -->
+                        <div class="step-item">
+                            <div class="step-number">7</div>
+                            <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px;">
+                                <h3 style="color: white; font-size: 22px; font-weight: 700; margin-bottom: 15px;" data-en="Report & Verify" data-ar="الإبلاغ والتحقق">Report & Verify</h3>
+                                <p style="color: rgba(255,255,255,0.9); line-height: 1.8;" data-en="Compile findings into a formal GHG report compliant with ISO 14064-1 and GHG Protocol. Consider third-party verification for credibility and stakeholder trust." data-ar="قم بتجميع النتائج في تقرير غازات الدفيئة الرسمي المتوافق مع ISO 14064-1 وبروتوكول غازات الدفيئة. فكر في التحقق من طرف ثالث للمصداقية وثقة أصحاب المصلحة.">Compile findings into a formal GHG report compliant with ISO 14064-1 and GHG Protocol. Consider third-party verification for credibility and stakeholder trust.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Reporting Section -->
+        <section id="reporting" class="content-section">
+            <div style="margin-top: 40px;">
+
+                <h2 style="color: white; font-size: 36px; font-weight: 700; text-align: center; margin-bottom: 40px;" data-en="After Your Inventory: Next Steps" data-ar="بعد جردك: الخطوات التالية">After Your Inventory: Next Steps</h2>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+
+                    <!-- GHG Report -->
+                    <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">📄</div>
+                        <h3 style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 20px;" data-en="1. GHG Report" data-ar="1. تقرير غازات الدفيئة">1. GHG Report</h3>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Compile a formal report including:" data-ar="قم بتجميع تقرير رسمي يتضمن:">Compile a formal report including:</p>
+                        <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                            <li data-en="Organization description and boundaries" data-ar="وصف المنظمة والحدود">Organization description and boundaries</li>
+                            <li data-en="Reporting period and base year" data-ar="فترة الإبلاغ وسنة الأساس">Reporting period and base year</li>
+                            <li data-en="Total emissions by Scope (1, 2, 3)" data-ar="إجمالي الانبعاثات حسب النطاق (1، 2، 3)">Total emissions by Scope (1, 2, 3)</li>
+                            <li data-en="Methodologies and emission factors" data-ar="المنهجيات وعوامل الانبعاثات">Methodologies and emission factors</li>
+                            <li data-en="Exclusions and justifications" data-ar="الاستثناءات والتبريرات">Exclusions and justifications</li>
+                        </ul>
+                    </div>
+
+                    <!-- Verification -->
+                    <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">✅</div>
+                        <h3 style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 20px;" data-en="2. Verification (Assurance)" data-ar="2. التحقق (الضمان)">2. Verification (Assurance)</h3>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Build stakeholder trust through independent third-party verification:" data-ar="بناء ثقة أصحاب المصلحة من خلال التحقق المستقل من طرف ثالث:">Build stakeholder trust through independent third-party verification:</p>
+                        <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                            <li><strong data-en="Limited Assurance:" data-ar="ضمان محدود:">Limited Assurance:</strong> <span data-en="No evidence of errors found" data-ar="لم يتم العثور على دليل على الأخطاء">No evidence of errors found</span></li>
+                            <li><strong data-en="Reasonable Assurance:" data-ar="ضمان معقول:">Reasonable Assurance:</strong> <span data-en="Positive confirmation of accuracy" data-ar="تأكيد إيجابي للدقة">Positive confirmation of accuracy</span></li>
+                        </ul>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-top: 15px;" data-en="Verification is mandatory for many regulatory programs." data-ar="التحقق إلزامي للعديد من البرامج التنظيمية.">Verification is mandatory for many regulatory programs.</p>
+                    </div>
+
+                    <!-- Manage & Reduce -->
+                    <div class="glass card-hover" style="padding: 40px; border-radius: 25px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">📉</div>
+                        <h3 style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 20px;" data-en="3. Manage & Reduce" data-ar="3. الإدارة والتخفيض">3. Manage & Reduce</h3>
+                        <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;" data-en="Create a targeted reduction strategy:" data-ar="إنشاء استراتيجية تخفيض مستهدفة:">Create a targeted reduction strategy:</p>
+                        <ul style="color: rgba(255,255,255,0.9); line-height: 2;">
+                            <li data-en="Set science-based reduction targets" data-ar="تحديد أهداف التخفيض القائمة على العلم">Set science-based reduction targets</li>
+                            <li data-en="Identify emission hotspots" data-ar="تحديد نقاط الانبعاثات الساخنة">Identify emission hotspots</li>
+                            <li data-en="Implement energy efficiency projects" data-ar="تنفيذ مشاريع كفاءة الطاقة">Implement energy efficiency projects</li>
+                            <li data-en="Switch to renewable energy" data-ar="التحول إلى الطاقة المتجددة">Switch to renewable energy</li>
+                            <li data-en="Engage suppliers for Scope 3 reduction" data-ar="إشراك الموردين لتخفيض النطاق 3">Engage suppliers for Scope 3 reduction</li>
+                            <li data-en="Track progress annually" data-ar="تتبع التقدم سنويًا">Track progress annually</li>
+                        </ul>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Reference Data Section -->
+        <section id="data" class="content-section">
+            <div style="margin-top: 40px;">
+
+                <!-- GWP Table -->
+                <div class="glass" style="padding: 40px; border-radius: 25px; margin-bottom: 40px;">
+                    <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 30px; text-align: center;" data-en="Global Warming Potential (GWP) Values" data-ar="قيم إمكانية الاحترار العالمي (GWP)">Global Warming Potential (GWP) Values</h2>
+                    <p style="color: rgba(255,255,255,0.9); text-align: center; margin-bottom: 30px;" data-en="100-year time horizon (IPCC AR6)" data-ar="أفق زمني 100 سنة (IPCC AR6)">100-year time horizon (IPCC AR6)</p>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th data-en="Gas" data-ar="الغاز">Gas</th>
+                                    <th data-en="Formula" data-ar="الصيغة">Formula</th>
+                                    <th data-en="Primary Sources" data-ar="المصادر الرئيسية">Primary Sources</th>
+                                    <th data-en="GWP (100-yr)" data-ar="GWP (100 سنة)">GWP (100-yr)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td data-en="Carbon Dioxide" data-ar="ثاني أكسيد الكربون">Carbon Dioxide</td>
+                                    <td>CO₂</td>
+                                    <td data-en="Fossil fuel combustion, deforestation" data-ar="احتراق الوقود الأحفوري، إزالة الغابات">Fossil fuel combustion, deforestation</td>
+                                    <td>1</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Methane" data-ar="الميثان">Methane</td>
+                                    <td>CH₄</td>
+                                    <td data-en="Agriculture, landfills, oil & gas" data-ar="الزراعة، مدافن النفايات، النفط والغاز">Agriculture, landfills, oil & gas</td>
+                                    <td>27-30</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Nitrous Oxide" data-ar="أكسيد النيتروز">Nitrous Oxide</td>
+                                    <td>N₂O</td>
+                                    <td data-en="Fertilizers, industrial combustion" data-ar="الأسمدة، الاحتراق الصناعي">Fertilizers, industrial combustion</td>
+                                    <td>273</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Hydrofluorocarbons" data-ar="الهيدروفلوروكربونات">Hydrofluorocarbons</td>
+                                    <td>HFCs</td>
+                                    <td data-en="Refrigerants, aerosols" data-ar="المبردات، الرذاذات">Refrigerants, aerosols</td>
+                                    <td>100s - 10,000s</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Perfluorocarbons" data-ar="البيرفلوروكربونات">Perfluorocarbons</td>
+                                    <td>PFCs</td>
+                                    <td data-en="Aluminum production, semiconductors" data-ar="إنتاج الألومنيوم، أشباه الموصلات">Aluminum production, semiconductors</td>
+                                    <td>7,000 - 11,000</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Sulfur Hexafluoride" data-ar="سداسي فلوريد الكبريت">Sulfur Hexafluoride</td>
+                                    <td>SF₆</td>
+                                    <td data-en="Electrical transmission equipment" data-ar="معدات النقل الكهربائي">Electrical transmission equipment</td>
+                                    <td>25,200</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Nitrogen Trifluoride" data-ar="ثلاثي فلوريد النيتروجين">Nitrogen Trifluoride</td>
+                                    <td>NF₃</td>
+                                    <td data-en="Semiconductor manufacturing" data-ar="تصنيع أشباه الموصلات">Semiconductor manufacturing</td>
+                                    <td>17,400</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Framework Comparison Table -->
+                <div class="glass" style="padding: 40px; border-radius: 25px;">
+                    <h2 style="color: white; font-size: 28px; font-weight: 700; margin-bottom: 30px; text-align: center;" data-en="GHG Protocol vs ISO 14064-1 Comparison" data-ar="مقارنة بروتوكول غازات الدفيئة مقابل ISO 14064-1">GHG Protocol vs ISO 14064-1 Comparison</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th data-en="Feature" data-ar="الميزة">Feature</th>
+                                    <th data-en="GHG Protocol" data-ar="بروتوكول غازات الدفيئة">GHG Protocol</th>
+                                    <th data-en="ISO 14064-1" data-ar="ISO 14064-1">ISO 14064-1</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td data-en="Primary Objective" data-ar="الهدف الأساسي">Primary Objective</td>
+                                    <td data-en="Accounting and reporting guidance" data-ar="إرشادات المحاسبة والإبلاغ">Accounting and reporting guidance</td>
+                                    <td data-en="Quantification, reporting, and verification requirements" data-ar="متطلبات القياس والإبلاغ والتحقق">Quantification, reporting, and verification requirements</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Terminology" data-ar="المصطلحات">Terminology</td>
+                                    <td data-en="Scopes 1, 2, and 3" data-ar="النطاقات 1، 2، و 3">Scopes 1, 2, and 3</td>
+                                    <td data-en="Categories 1-6" data-ar="الفئات 1-6">Categories 1-6</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Scope 3 / Indirects" data-ar="النطاق 3 / غير المباشر">Scope 3 / Indirects</td>
+                                    <td data-en="Optional (recommended)" data-ar="اختياري (موصى به)">Optional (recommended)</td>
+                                    <td data-en="Mandatory for significant emissions" data-ar="إلزامي للانبعاثات المهمة">Mandatory for significant emissions</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Verification" data-ar="التحقق">Verification</td>
+                                    <td data-en="Separate guidance exists" data-ar="توجد إرشادات منفصلة">Separate guidance exists</td>
+                                    <td data-en="Designed specifically for audit" data-ar="مصمم خصيصًا للتدقيق">Designed specifically for audit</td>
+                                </tr>
+                                <tr>
+                                    <td data-en="Biogenic Carbon" data-ar="الكربون الحيوي">Biogenic Carbon</td>
+                                    <td data-en="Reported separately" data-ar="يتم الإبلاغ عنه بشكل منفصل">Reported separately</td>
+                                    <td data-en="Reported separately with detailed requirements" data-ar="يتم الإبلاغ عنه بشكل منفصل مع متطلبات مفصلة">Reported separately with detailed requirements</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer style="text-align: center; padding: 40px 20px; margin-top: 60px;">
+        <div class="glass" style="max-width: 800px; margin: 0 auto; padding: 30px; border-radius: 25px;">
+            <p style="color: white; line-height: 1.8; margin-bottom: 15px;" data-en="This interactive guide provides a comprehensive overview of corporate GHG accounting principles based on the GHG Protocol and ISO 14064-1:2018 standards." data-ar="يوفر هذا الدليل التفاعلي نظرة عامة شاملة على مبادئ محاسبة غازات الدفيئة للشركات بناءً على بروتوكول غازات الدفيئة ومعايير ISO 14064-1:2018.">This interactive guide provides a comprehensive overview of corporate GHG accounting principles based on the GHG Protocol and ISO 14064-1:2018 standards.</p>
+            <p style="color: rgba(255,255,255,0.7); font-size: 14px;" data-en="© 2025 GHG Inventory Reporting Guide. All rights reserved." data-ar="© 2025 دليل الإبلاغ عن جرد غازات الدفيئة. جميع الحقوق محفوظة.">© 2025 GHG Inventory Reporting Guide. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Language Management
+        const translations = {
+            en: {},
+            ar: {}
+        };
+
+        let currentLang = 'en';
+
+        function initTranslations() {
+            document.querySelectorAll('[data-en]').forEach(el => {
+                translations.en[el.getAttribute('data-en')] = el.getAttribute('data-en');
+                translations.ar[el.getAttribute('data-en')] = el.getAttribute('data-ar');
+            });
+        }
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const key = el.getAttribute('data-en');
+                el.textContent = translations[lang][key] || key;
+            });
+
+            // Update chart
+            if (window.scopeChart) {
+                updateChartLanguage();
+            }
+        }
+
+        document.getElementById('langToggle').addEventListener('change', function() {
+            switchLanguage(this.checked ? 'ar' : 'en');
+        });
+
+        // Particles Animation
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = Math.random() * 10 + 5 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = Math.random() * 10 + 15 + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Download Functions
+        function downloadMainReport() {
+            const link = document.createElement('a');
+            link.href = 'GHG Inventory Reporting_ ISO _ Protocol.pdf';
+            link.download = 'GHG_Inventory_Reporting_ISO_Protocol.pdf';
+            link.click();
+        }
+
+        function toggleSampleReports() {
+            const section = document.getElementById('sampleReportsSection');
+            section.style.display = section.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function downloadSelectedReports() {
+            const checkboxes = document.querySelectorAll('.custom-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert(currentLang === 'en' ? 'Please select at least one report to download.' : 'يرجى تحديد تقرير واحد على الأقل للتنزيل.');
+                return;
+            }
+
+            checkboxes.forEach(checkbox => {
+                const link = document.createElement('a');
+                link.href = checkbox.value;
+                link.download = checkbox.value;
+                link.click();
+            });
+        }
+
+        // Scope Chart
+        const scopeData = {
+            scope1: {
+                en: {
+                    title: "Scope 1: Direct Emissions",
+                    description: "Emissions from sources owned or controlled by your organization.",
+                    examples: ["Company-owned vehicles and equipment", "On-site fuel combustion", "Fugitive emissions from refrigeration", "Process emissions from manufacturing"]
+                },
+                ar: {
+                    title: "النطاق 1: الانبعاثات المباشرة",
+                    description: "الانبعاثات من المصادر المملوكة أو المسيطر عليها من قبل منظمتك.",
+                    examples: ["المركبات والمعدات المملوكة للشركة", "احتراق الوقود في الموقع", "الانبعاثات الهاربة من التبريد", "انبعاثات العمليات من التصنيع"]
+                }
+            },
+            scope2: {
+                en: {
+                    title: "Scope 2: Indirect Energy Emissions",
+                    description: "Emissions from purchased electricity, steam, heating, or cooling consumed by your organization.",
+                    examples: ["Purchased electricity for offices and facilities", "Purchased steam for industrial processes", "District heating or cooling systems"]
+                },
+                ar: {
+                    title: "النطاق 2: انبعاثات الطاقة غير المباشرة",
+                    description: "الانبعاثات من الكهرباء والبخار والتدفئة أو التبريد المشتراة التي تستهلكها منظمتك.",
+                    examples: ["الكهرباء المشتراة للمكاتب والمرافق", "البخار المشترى للعمليات الصناعية", "أنظمة التدفئة أو التبريد المحلية"]
+                }
+            },
+            scope3: {
+                en: {
+                    title: "Scope 3: Value Chain Emissions",
+                    description: "All other indirect emissions in your organization's value chain, both upstream and downstream.",
+                    examples: ["Purchased goods and services", "Business travel and employee commuting", "Transportation and distribution", "Use of sold products", "Waste disposal"]
+                },
+                ar: {
+                    title: "النطاق 3: انبعاثات سلسلة القيمة",
+                    description: "جميع الانبعاثات غير المباشرة الأخرى في سلسلة القيمة لمنظمتك، سواء في المنبع أو المصب.",
+                    examples: ["السلع والخدمات المشتراة", "السفر التجاري وتنقل الموظفين", "النقل والتوزيع", "استخدام المنتجات المباعة", "التخلص من النفايات"]
+                }
+            }
+        };
+
+        function updateScopeDetails(scope) {
+            const data = scopeData[scope][currentLang];
+            const detailsEl = document.getElementById('scope-details');
+
+            const examplesHtml = data.examples.map(ex => `<li>${ex}</li>`).join('');
+
+            detailsEl.innerHTML = `
+                <h3 style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 15px;">${data.title}</h3>
+                <p style="color: rgba(255,255,255,0.9); line-height: 1.8; margin-bottom: 15px;">${data.description}</p>
+                <strong style="color: white;">${currentLang === 'en' ? 'Examples:' : 'أمثلة:'}</strong>
+                <ul style="color: rgba(255,255,255,0.9); line-height: 2; margin-top: 10px;">
+                    ${examplesHtml}
+                </ul>
+            `;
+        }
+
+        function initScopeChart() {
+            const ctx = document.getElementById('scopeChart').getContext('2d');
+
+            const labels = currentLang === 'en'
+                ? ['Scope 1: Direct', 'Scope 2: Energy', 'Scope 3: Value Chain']
+                : ['النطاق 1: مباشر', 'النطاق 2: الطاقة', 'النطاق 3: سلسلة القيمة'];
+
+            window.scopeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: [15, 25, 60],
+                        backgroundColor: [
+                            'rgba(102, 126, 234, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(16, 185, 129, 0.8)'
+                        ],
+                        borderColor: 'white',
+                        borderWidth: 3,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: 'white',
+                                font: {
+                                    size: 14,
+                                    weight: '600'
+                                },
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: 'white',
+                            bodyColor: 'white',
+                            borderColor: 'rgba(255, 255, 255, 0.3)',
+                            borderWidth: 1,
+                            padding: 12,
+                            titleFont: { size: 16, weight: 'bold' },
+                            bodyFont: { size: 14 }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const scopes = ['scope1', 'scope2', 'scope3'];
+                            updateScopeDetails(scopes[index]);
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartLanguage() {
+            const labels = currentLang === 'en'
+                ? ['Scope 1: Direct', 'Scope 2: Energy', 'Scope 3: Value Chain']
+                : ['النطاق 1: مباشر', 'النطاق 2: الطاقة', 'النطاق 3: سلسلة القيمة'];
+
+            window.scopeChart.data.labels = labels;
+            window.scopeChart.update();
+            updateScopeDetails('scope1');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initTranslations();
+            createParticles();
+            initScopeChart();
+            updateScopeDetails('scope1');
+        });
+    </script>
+</body>
+</html>
